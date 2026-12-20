@@ -150,6 +150,9 @@ jobs:
             if (!/<\/manifest>/.test(x)) { console.error('Invalid manifest (no </manifest>)'); process.exit(1); }
             x = x.replace('</manifest>', add + '</manifest>');
           }
+          // keyboard: shrink the web view when it opens (notes / diary stay above the keyboard)
+          if (/android:windowSoftInputMode="/.test(x)) x = x.replace(/android:windowSoftInputMode="[^"]*"/, 'android:windowSoftInputMode="adjustResize"');
+          else x = x.replace(/<activity\b/, '<activity android:windowSoftInputMode="adjustResize"');
           fs.writeFileSync(p, x);
           console.log('Manifest patched. Added: ' + (add ? 'yes' : 'nothing (already patched)'));
           NODE
@@ -396,6 +399,8 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           for perm in RECORD_AUDIO MODIFY_AUDIO_SETTINGS INTERNET; do grep -q "android.permission.$perm" "$M" || { echo "::error::Manifest permission missing: $perm"; exit 1; }; done
           grep -q RecognitionService "$M"
+          grep -q 'windowSoftInputMode="adjustResize"' "$M" || { echo "::error::keyboard resize mode missing in AndroidManifest"; exit 1; }
+          grep -q 'id="ted"\|function tedOpen' www/index.html || { echo "::error::index.html has no smart note editor - upload the new index.html"; exit 1; }
           V=android/app/src/main/assets/voices
           for f in "$V/$HI_VOICE/$HI_VOICE.onnx" "$V/$HI_VOICE/tokens.txt" "$V/$EN_VOICE/$EN_VOICE.onnx" "$V/$EN_VOICE/tokens.txt" "$V/espeak-ng-data/phondata" "$V/espeak-ng-data/hi_dict" "$V/espeak-ng-data/en_dict"; do
             test -s "$f" || { echo "::error::Piper voice file missing before the build: $f"; exit 1; }
